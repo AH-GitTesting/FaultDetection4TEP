@@ -19,7 +19,56 @@ The proposed detector is **FCVA (fused canonical variate analysis)**. It extends
 * **Missed by every method: IDV3, IDV9 and IDV15.** Their post-onset alarm rate is no higher than the false-alarm rate.
 * FCVA's extra sensitivity costs false alarms, mostly in the first hour after simulator start-up. See `results/sim/far.csv` and `results/sim/far_warmup.csv`, and the report for details.
 
-Per-fault tables: `results/sim/per_fault.csv`, which covers every statistic and every method. The benchmark check is in `results/benchmark/`.
+## Results for each fault
+
+Detection rate (FDR, % of post-onset samples in alarm) of each method's combined index, mean of 3 blind test runs. Delay is from fault onset to the first of 6 consecutive alarms, averaged over the runs that detected the fault.
+
+| IDV | Fault | FCVA FDR % | FCVA delay (min) | Runs detected | CVA | DPCA | PCA | AE | Outcome |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | A/C feed ratio (step) | 99.9 | 3 | 3/3 | 99.8 | 99.7 | 99.8 | 99.6 | Detected |
+| 2 | B composition (step) | 98.8 | 28 | 3/3 | 98.4 | 98.4 | 98.6 | 98.6 | Detected |
+| 3 | D feed temperature (step) | 1.3 | – | 0/3 | 1.2 | 1.5 | 0.8 | 1.0 | **Missed by all methods** |
+| 4 | Reactor CW inlet T (step) | 100.0 | 0 | 3/3 | 100.0 | 100.0 | 99.8 | 100.0 | Detected |
+| 5 | Condenser CW inlet T (step) | 99.9 | 2 | 3/3 | 50.9 | 24.1 | 23.0 | 22.4 | Detected |
+| 6 | A feed loss (step) | 100.0 | 0 | 3/3 | 100.0 | 100.0 | 100.0 | 100.0 | Detected |
+| 7 | C header pressure loss (step) | 100.0 | 0 | 3/3 | 100.0 | 100.0 | 100.0 | 100.0 | Detected |
+| 8 | A, B, C feed composition (random) | 98.5 | 37 | 3/3 | 98.3 | 98.0 | 98.0 | 97.9 | Detected |
+| 9 | D feed temperature (random) | 1.5 | – | 0/3 | 1.3 | 2.3 | 2.0 | 1.5 | **Missed by all methods** |
+| 10 | C feed temperature (random) | 96.9 | 40 | 3/3 | 89.8 | 38.5 | 39.2 | 25.8 | Detected |
+| 11 | Reactor CW inlet T (random) | 96.5 | 38 | 3/3 | 87.8 | 92.2 | 79.6 | 80.8 | Detected |
+| 12 | Condenser CW inlet T (random) | 98.9 | 27 | 3/3 | 98.7 | 98.3 | 98.2 | 98.4 | Detected |
+| 13 | Reaction kinetics (slow drift) | 97.5 | 66 | 3/3 | 96.9 | 96.7 | 96.8 | 96.6 | Detected |
+| 14 | Reactor CW valve (sticking) | 100.0 | 0 | 3/3 | 100.0 | 100.0 | 100.0 | 100.0 | Detected |
+| 15 | Condenser CW valve (sticking) | 1.0 | – | 0/3 | 1.2 | 2.0 | 0.9 | 1.5 | **Missed by all methods** |
+| 16 | Unknown | 98.2 | 25 | 3/3 | 92.7 | 31.6 | 28.1 | 18.3 | Detected |
+| 17 | Unknown | 96.0 | 97 | 3/3 | 95.1 | 94.2 | 92.6 | 89.8 | Detected |
+| 18 | Unknown | 79.6 | 152 | 3/3 | 79.0 | 78.3 | 78.2 | 77.6 | Detected, slow |
+| 19 | Unknown | 99.8 | 4 | 3/3 | 99.1 | 27.8 | 12.2 | 17.7 | Detected |
+| 20 | Unknown | 97.3 | 66 | 3/3 | 79.4 | 56.0 | 52.3 | 46.1 | Detected |
+
+**Missed detections.** IDV3, IDV9 and IDV15 were not detected by any method in any run. Their alarm rate after onset (about 1–2 %) equals the false-alarm rate, because the control loops remove their effect from the 52 recorded variables.
+
+![FCVA monitoring charts](figures/fig2_fcva_charts.png)
+
+![Detection delay per fault](figures/fig3_delays.png)
+
+## Check on the original Braatz benchmark data (IDV1–21)
+
+| | PCA | DPCA | CVA | Autoencoder | **FCVA** |
+|---|---|---|---|---|---|
+| Mean FDR, 18 detectable faults | 77.4 % | 80.3 % | 95.1 % | 78.3 % | **96.7 %** |
+| Per-sample false-alarm rate | 1.6 % | 2.2 % | 2.4 % | 2.3 % | 3.7 % |
+| IDV21 FDR | 49.2 % | 46.6 % | 74.8 % | 44.8 % | **79.5 %** |
+
+![Benchmark detection rates](figures/fig5_fdr_benchmark.png)
+
+## Fault identification (optional extension)
+
+After FCVA alarms, a random forest trained on separate fault runs named the correct fault in 39 of 51 detected test runs (83 % of post-alarm samples correct). IDV10, 16 and 18 were the hardest to identify.
+
+![Identification confusion matrix](figures/fig4_confusion.png)
+
+All tables: `results/sim/per_fault.csv` (every statistic, every method), `results/sim/per_run.csv`, `results/sim/far.csv`, and `results/benchmark/`.
 
 ## Repository layout
 
