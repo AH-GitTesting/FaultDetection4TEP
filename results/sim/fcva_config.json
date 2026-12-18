@@ -1,0 +1,11 @@
+{
+ "lam": 0.2,
+ "channels": [
+  "Ts2",
+  "Tr2",
+  "Q",
+  "MEWMA state",
+  "MEWMA resid"
+ ],
+ "rule": "max channels, then min lambda, s.t. CV FAR<=1.5% and 0 events"
+}
