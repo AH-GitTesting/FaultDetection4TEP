@@ -96,9 +96,9 @@ logs/                  console log of the data generation
 `https://colab.research.google.com/github/<your-account>/tep-fdd/blob/main/notebooks/TEP_fault_detection_colab.ipynb`
 or upload it in Colab (*File → Upload notebook*).
 
-* `MODE = "quick"` runs 24 simulations in about 15 min.
-* `MODE = "full"` runs the report's 88 simulations in about 55 min.
-* `MODE = "load"` downloads `data/sim` from the repository instead of simulating.
+* `MODE = "quick"` runs 8 simulations (faults 1, 3, 5, 11) in about 40 min on free Colab.
+* `MODE = "full"` runs the report's 88 simulations; about 7 h on free Colab, so run it locally instead.
+* `MODE = "load"` downloads `data/sim` from the repository in about a minute and reproduces the report exactly (repository must be public).
 
 `notebooks/build_notebook.py` rebuilds the notebook from `src/`, so both always use the same detector code.
 
