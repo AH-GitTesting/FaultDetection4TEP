@@ -93,7 +93,7 @@ logs/                  console log of the data generation
 ## Run in Google Colab
 
 `notebooks/TEP_fault_detection_colab.ipynb` runs the whole study in Colab: it installs the simulator, generates the data, runs the five detectors, and draws the figures. After pushing, open it at
-`https://colab.research.google.com/github/<your-account>/tep-fdd/blob/main/notebooks/TEP_fault_detection_colab.ipynb`
+`https://colab.research.google.com/github/AH-GitTesting/FaultDetection4TEP/blob/main/notebooks/TEP_fault_detection_colab.ipynb`
 or upload it in Colab (*File → Upload notebook*).
 
 * `MODE = "quick"` runs 8 simulations (faults 1, 3, 5, 11) in about 40 min on free Colab.
@@ -107,7 +107,7 @@ or upload it in Colab (*File → Upload notebook*).
 Needs Python 3.9 or newer.
 
 ```bash
-git clone <this repo> && cd tep-fdd
+git clone https://github.com/AH-GitTesting/FaultDetection4TEP && cd FaultDetection4TEP
 python -m pip install -r requirements.txt      # installs the tep simulator from GitHub
 ./run_all.sh                                   # or the steps below
 ```

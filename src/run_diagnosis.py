@@ -46,7 +46,13 @@ def window_features(Z, w=W):
 
 
 def main():
-    from sklearn.ensemble import RandomForestClassifier
+    try:
+        from sklearn.ensemble import RandomForestClassifier
+    except Exception as e:
+        print(f"scikit-learn could not be loaded ({e.__class__.__name__}), so identification is skipped.\n"
+              "On Windows this is usually Smart App Control or an Application Control policy.\n"
+              "Run this step in the Colab notebook (MODE = 'load') instead.")
+        return
     train = [load_csv(p) for p in files("normal_train_r*.csv.gz")]
     valid = [load_csv(p) for p in files("normal_valid_r*.csv.gz")]
     import json

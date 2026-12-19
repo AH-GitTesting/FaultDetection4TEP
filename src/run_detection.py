@@ -67,15 +67,35 @@ def methods():
     import json
     cfg_p = os.path.join(ROOT, "results", "sim", "fcva_config.json")
     cfg = json.load(open(cfg_p)) if os.path.exists(cfg_p) else {"lam": 0.2, "channels": FusedCVAMonitor.ALL}
-    return [PCAMonitor(lags=1), PCAMonitor(lags=3), CVAMonitor(lags=3, order=30),
-            AEMonitor(lags=2), FusedCVAMonitor(lags=3, order=30, lam=cfg["lam"], channels=cfg["channels"])]
+    M = [PCAMonitor(lags=1), PCAMonitor(lags=3), CVAMonitor(lags=3, order=30)]
+    if sklearn_ok():
+        M.append(AEMonitor(lags=2))
+    M.append(FusedCVAMonitor(lags=3, order=30, lam=cfg["lam"], channels=cfg["channels"]))
+    return M
+
+
+def sklearn_ok():
+    """The autoencoder needs scikit-learn. On some Windows PCs, Smart App Control or an
+    Application Control policy blocks its compiled files; then the AE is skipped.
+    Checked once only: a blocked import leaves scikit-learn half-loaded, and a second
+    import attempt fails with a different error."""
+    if not hasattr(sklearn_ok, "result"):
+        try:
+            import sklearn.neural_network  # noqa: F401
+            sklearn_ok.result = True
+        except Exception as e:
+            print(f"NOTE: scikit-learn could not be loaded ({e.__class__.__name__}: {str(e)[:90]}).\n"
+                  "      The autoencoder (AE) is skipped; PCA, DPCA, CVA and FCVA run as normal.\n"
+                  "      Results go to results/<data>_noAE/ so the stored results are not overwritten.")
+            sklearn_ok.result = False
+    return sklearn_ok.result
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", choices=["sim", "benchmark"], default="sim")
     a = ap.parse_args()
-    out = os.path.join(ROOT, "results", a.data)
+    out = os.path.join(ROOT, "results", a.data if sklearn_ok() else a.data + "_noAE")
     os.makedirs(os.path.join(out, "scores"), exist_ok=True)
     train, valid, tests = load_sim() if a.data == "sim" else load_benchmark()
     print(f"{a.data}: {len(train)} training runs ({sum(len(x) for x in train)} samples), "

@@ -1,5 +1,5 @@
 PCA: lags=1, size=31, fit 0.0s
 DPCA: lags=3, size=69, fit 0.1s
 CVA: lags=3, size=30, fit 0.0s
-AE: lags=2, size=, fit 4.7s
-FCVA: lags=3, size=30, fit 0.1s
+AE: lags=2, size=, fit 7.4s
+FCVA: lags=3, size=30, fit 0.2s
