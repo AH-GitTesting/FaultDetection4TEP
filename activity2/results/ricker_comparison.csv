@@ -1,0 +1,13 @@
+Ricker figure,Quantity,Unit,Ricker (1996),This work
+Base case,Operating cost at the D&V base case,$/h,171,170.60
+Fig. 6,Production after -15 % setpoint ramp (mean last 10 h),m3/h,19.51 (tracks ramp),19.50
+Fig. 7,Change of B in purge after pressure setpoint change,mol%,about -2,-1.43
+Fig. 7,Change of operating cost after pressure setpoint change,%,about +5,7.78
+Fig. 8,G in product after -10 mol% setpoint (mean last 10 h),mol%,43.7 (reaches SP),43.70
+Fig. 9,Max |G - setpoint| with IDV(8) and setpoint moves,mol%,< 5,4.07
+Fig. 9,Max production deviation with IDV(8) and setpoint moves,%,< 5,2.31
+Fig. 11,Production change after loss of A feed (last 10 h vs before),%,about -15,-5.54
+Fig. 11,Max reactor pressure after loss of A feed,kPa,held at 2950,2953.10
+Fig. 13,"Mean operating cost, IDV(8)+IDV(13), analysers in service",$/h,188,182.20
+Fig. 13,"Mean operating cost, IDV(8)+IDV(13), analysers lost",$/h,249,190.30
+Fig. 13,Cost increase when the analysers are lost,%,> 30,4.45

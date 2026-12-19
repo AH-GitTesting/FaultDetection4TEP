@@ -1,12 +1,77 @@
-# Blind fault detection on the Tennessee Eastman Process (TEP)
+# Tennessee Eastman Process: fault detection and plantwide control
 
-This repository holds the code, data and results for a general fault detector for the Tennessee Eastman Process. The detector is fitted on fault-free data only and then tested blind on all 20 faults of the [jkitchin Python TEP simulator](https://github.com/jkitchin/tennessee-eastman-profbraatz). It is checked again on the original Braatz benchmark files, which include IDV21.
+SCE520 project on the Tennessee Eastman Process (TEP), using the [jkitchin Python TEP simulator](https://github.com/jkitchin/tennessee-eastman-profbraatz) for both activities:
 
-The proposed detector is **FCVA (fused canonical variate analysis)**. It extends CVA state-space monitoring (Russell, Chiang and Braatz, 2000) with MEWMA memory channels and fuses all channels into one index with one threshold. It is compared with PCA, dynamic PCA, CVA and an autoencoder. Every detector uses the same data, limits and metrics.
+* **Activity 1, fault detection.** A general detector, FCVA (fused canonical variate analysis), is fitted on fault-free data only and tested blind on all 20 simulator faults. It is compared with PCA, dynamic PCA, CVA and an autoencoder, with an optional fault-identification step.
+* **Activity 2, plantwide control.** Ricker's (1996) decentralized control structure is re-implemented in Python and tested on normal operation, setpoint changes and all 20 disturbances, then compared with Ricker's published results.
+
+The combined report covers methodology, results and discussion for both activities.
+
+## Contents
+
+1. [Quick start](#quick-start)
+2. [Repository layout](#repository-layout)
+3. [Activity 1: fault detection](#activity-1-fault-detection)
+4. [Activity 2: Ricker plantwide decentralized control](#activity-2-ricker-plantwide-decentralized-control)
+5. [Reproduce the results](#reproduce-the-results)
+6. [References](#references)
+
+## Quick start
+
+Needs Python 3.9 or newer, plus numpy, scipy, scikit-learn and matplotlib. The simulated data and all results are included, so the analysis runs in a couple of minutes without simulating anything.
+
+```bash
+git clone https://github.com/AH-GitTesting/FaultDetection4TEP && cd FaultDetection4TEP
+python -m pip install numpy scipy scikit-learn matplotlib
+python src/run_detection.py --data sim          # Activity 1: blind test of the five detectors
+python activity2/make_figures.py                # Activity 2: figures and comparison with Ricker
+```
+
+The simulator is needed only to generate new data: `src/generate_data.py`, `activity2/run_scenarios.py` and the Colab notebook.
+
+* **Linux, macOS, Colab:** `python -m pip install -r requirements.txt` installs it from GitHub.
+* **Windows without a C compiler:** the simulator's build asks for one, even though the simulator itself is pure Python. Download the [simulator source](https://github.com/jkitchin/tennessee-eastman-profbraatz/archive/refs/heads/master.zip), unzip it, and point Python at its `src` folder before running the scripts:
+  ```bat
+  set PYTHONPATH=C:\path\to\tennessee-eastman-profbraatz-master\src
+  ```
+* **Windows "Application Control policy has blocked this file":** Windows Smart App Control, or an IT policy, is blocking scikit-learn. The detection script then skips the autoencoder and writes to `results/<data>_noAE/`; everything else runs. The Colab notebook runs everything.
+
+## Repository layout
+
+```
+src/                        Activity 1
+  generate_data.py          simulate all runs with the tep package (Python backend)
+  select_fcva.py            fault-blind design of FCVA (cross-validation on fault-free runs only)
+  run_detection.py          fit -> limits -> blind test for PCA, DPCA, CVA, AE, FCVA (--data sim | benchmark)
+  run_diagnosis.py          optional: contribution-based localisation + random-forest identification
+  far_warmup.py             false-alarm sensitivity check (start-up hour excluded)
+  make_figures.py           figures/ from results/
+  tepfdd/monitors.py        the detectors and the limit/fusion logic
+  tepfdd/metrics.py         detection rate, detection delay, false-alarm events
+data/
+  sim/                      88 simulated runs (gzip CSV, 52 variables + time) + manifest.csv
+  benchmark/                original Braatz d00..d21 files (from the jkitchin repository, BSD-3 licence)
+results/sim, results/benchmark   Activity 1 tables; scores/*.npz = monitoring statistics of every test run
+figures/                    Activity 1 figures
+notebooks/                  Colab notebook for Activity 1 (saved with outputs) + its builder
+activity2/                  Activity 2
+  ricker_control.py         RickerController: Ricker's loops as a tep controller plugin
+  run_scenarios.py          32 scenarios (normal, setpoint changes, IDV 1-20, override/analyser cases) + metrics
+  make_figures.py           figures + comparison with Ricker's reported numbers
+  make_diagram.py           control-structure diagram
+  results/                  metrics.csv, ricker_comparison.csv, runs/<scenario>.npz (time series every 0.01 h)
+  figures/                  Activity 2 figures
+run_all.sh                  reproduces both activities end to end
+logs/                       console log of the data generation
+```
+
+## Activity 1: fault detection
+
+FCVA extends CVA state-space monitoring (Russell, Chiang and Braatz, 2000) with MEWMA memory channels. It fuses all channels into one index with one threshold. Every detector uses the same data, limits and metrics. The results are checked again on the original Braatz benchmark files, which include IDV21.
 
 ![Detection rate per fault](figures/fig1_fdr_sim.png)
 
-## Headline results (blind test, 3 runs per fault, simulated data)
+### Headline results (blind test, 3 runs per fault)
 
 | | PCA | DPCA | CVA | Autoencoder | **FCVA** |
 |---|---|---|---|---|---|
@@ -19,7 +84,7 @@ The proposed detector is **FCVA (fused canonical variate analysis)**. It extends
 * **Missed by every method: IDV3, IDV9 and IDV15.** Their post-onset alarm rate is no higher than the false-alarm rate.
 * FCVA's extra sensitivity costs false alarms, mostly in the first hour after simulator start-up. See `results/sim/far.csv` and `results/sim/far_warmup.csv`, and the report for details.
 
-## Results for each fault
+### Results for each fault
 
 Detection rate (FDR, % of post-onset samples in alarm) of each method's combined index, mean of 3 blind test runs. Delay is from fault onset to the first of 6 consecutive alarms, averaged over the runs that detected the fault.
 
@@ -52,7 +117,7 @@ Detection rate (FDR, % of post-onset samples in alarm) of each method's combined
 
 ![Detection delay per fault](figures/fig3_delays.png)
 
-## Check on the original Braatz benchmark data (IDV1–21)
+### Check on the original Braatz benchmark data (IDV1–21)
 
 | | PCA | DPCA | CVA | Autoencoder | **FCVA** |
 |---|---|---|---|---|---|
@@ -62,7 +127,7 @@ Detection rate (FDR, % of post-onset samples in alarm) of each method's combined
 
 ![Benchmark detection rates](figures/fig5_fdr_benchmark.png)
 
-## Fault identification (optional extension)
+### Fault identification (optional extension)
 
 After FCVA alarms, a random forest trained on separate fault runs named the correct fault in 39 of 51 detected test runs (83 % of post-alarm samples correct). IDV10, 16 and 18 were the hardest to identify.
 
@@ -70,49 +135,70 @@ After FCVA alarms, a random forest trained on separate fault runs named the corr
 
 All tables: `results/sim/per_fault.csv` (every statistic, every method), `results/sim/per_run.csv`, `results/sim/far.csv`, and `results/benchmark/`.
 
-## Repository layout
+### Validation protocol
 
-```
-src/
-  generate_data.py     simulate all runs with the tep package (Python backend)
-  select_fcva.py       fault-blind design of FCVA (cross-validation on fault-free runs only)
-  run_detection.py     fit -> limits -> blind test for PCA, DPCA, CVA, AE, FCVA (--data sim | benchmark)
-  run_diagnosis.py     optional: contribution-based localisation + random-forest identification
-  far_warmup.py        false-alarm sensitivity check (start-up hour excluded)
-  make_figures.py      figures/ from results/
-  tepfdd/monitors.py   the detectors and the limit/fusion logic
-  tepfdd/metrics.py    detection rate, detection delay, false-alarm events
-data/
-  sim/                 88 simulated runs (gzip CSV, 52 variables + time) + manifest.csv (seed, onset, shutdown)
-  benchmark/           original Braatz d00..d21 files (from the jkitchin repository, BSD-3 licence)
-results/sim, results/benchmark   all tables; scores/*.npz = monitoring statistics of every test run
-figures/               report figures
-logs/                  console log of the data generation
-```
+Detectors are fitted on 3 normal runs. Control limits are the 99th percentiles on 2 other normal runs, and the fused index gets one more 99th-percentile threshold. The detectors are then applied to 63 test runs (3 normal + 60 faulty) without any fault label. Labels are used only for scoring:
 
-## Run in Google Colab
+* **Detection rate:** the share of post-onset samples in alarm.
+* **False-alarm rate:** the share of fault-free test samples in alarm, counting the 3 normal runs and the first 8 h of every fault run.
+* **Detection delay:** the time from onset to the first of 6 consecutive alarms, as in Russell et al. (2000).
 
-`notebooks/TEP_fault_detection_colab.ipynb` runs the whole study in Colab: it installs the simulator, generates the data, runs the five detectors, and draws the figures. After pushing, open it at
-`https://colab.research.google.com/github/AH-GitTesting/FaultDetection4TEP/blob/main/notebooks/TEP_fault_detection_colab.ipynb`
-or upload it in Colab (*File → Upload notebook*).
+The equal-FAR comparison, with thresholds set on the fault-free test samples, is reported separately and only as a secondary check.
 
-* `MODE = "quick"` runs 8 simulations (faults 1, 3, 5, 11) in about 40 min on free Colab.
-* `MODE = "full"` runs the report's 88 simulations; about 7 h on free Colab, so run it locally instead.
-* `MODE = "load"` downloads `data/sim` from the repository in about a minute and reproduces the report exactly (repository must be public).
 
-`notebooks/build_notebook.py` rebuilds the notebook from `src/`, so both always use the same detector code.
+### Data format
 
-## Reproduce
+`data/sim/<run>.csv.gz` has one row every 3 min. The columns are `time_h, XMEAS1..XMEAS41, XMV1..XMV11`.
 
-Needs Python 3.9 or newer.
+* `normal_train_r1-3`, `normal_valid_r1-2`, `normal_test_r1-3`: 48 h, fault-free.
+* `idvXX_test_r1-3`: 48 h, fault XX switched on at 8 h (sample 160). Used only for the blind test.
+* `idvXX_train_r1`: 25 h, fault at 1 h. Used only for the optional identification classifier.
+* `manifest.csv` lists seed, onset and safety-shutdown time. Runs with IDV6 and IDV18, and one IDV12 run, shut down early.
+
+
+## Activity 2: Ricker plantwide decentralized control
+
+Ricker's decentralized control structure is re-implemented as a Python controller for the same simulator. All 17 loops, their tunings, the rate limiters and the feedforward polynomials come from Ricker's own Simulink model (`MultiLoop_mode1.mdl`).
+
+![Ricker control structure](activity2/figures/ricker_structure.png)
+
+### Main results (48 h runs, change at t = 2 h)
+
+* All 32 runs complete 48 h without a safety shutdown: normal operation, 6 setpoint changes, IDV(1)–IDV(20), and the override and analyser variants.
+* Base-case operating cost is $170.6/h (Ricker: $171/h). Production −15 % and %G −10 mol% are tracked to 19.50 m3/h and 43.70 mol%.
+* For every disturbance except IDV(6), production stays within 2.4 % and %G within 2.6 mol% of setpoint.
+* **Loss of A feed (IDV 6):** Ricker's published Mode 1 loops alone shut the plant down 7.4 h after the fault. A high-pressure override re-built from the paper, plus a new anti-windup on the yA trim, keep it running at 2950 kPa with 5.5 % less production. Ricker reports about −15 %.
+* 7 of the 12 quantities Ricker reports are reproduced closely; see `activity2/results/ricker_comparison.csv`.
+
+| Figure | Content |
+|---|---|
+| ![](activity2/figures/a2_setpoint_changes.png) | Setpoint changes: production, pressure, %G, reactor level |
+| ![](activity2/figures/a2_disturbances.png) | Disturbance rejection for IDV(1)–IDV(20) |
+| ![](activity2/figures/a2_idv6_overrides.png) | Loss of A feed with and without the overrides |
+| ![](activity2/figures/a2_analysers.png) | IDV(8)+IDV(13) with and without the reactor-feed analysers |
+
+### Differences from Ricker's implementation
+
+Listed in full in `activity2/ricker_control.py` (`DIFFERENCES`) and in the report. In short:
+
+1. Python simulator with a 1 s Euler step instead of the C S-function with ode45.
+2. PI sample time of 2 s instead of 1.8 s.
+3. Start at the Downs and Vogel base case with base-case setpoints; agitator at 100 %; recycle and steam valves fixed at base values.
+4. Bumpless initial ratios.
+5. High-pressure override re-built from the paper (not in the published Simulink file).
+6. yA anti-windup added (needed for IDV 6).
+7. No Mode 3 cases.
+
+
+## Reproduce the results
+
+Everything, both activities, on Linux or macOS:
 
 ```bash
-git clone https://github.com/AH-GitTesting/FaultDetection4TEP && cd FaultDetection4TEP
-python -m pip install -r requirements.txt      # installs the tep simulator from GitHub
-./run_all.sh                                   # or the steps below
+./run_all.sh          # set WORKERS=4 to use more cores
 ```
 
-Step by step:
+**Activity 1**, step by step:
 
 ```bash
 python src/generate_data.py --workers 2 --test-reps 3   # about 55 min on 2 cores; skips runs already in data/sim
@@ -124,30 +210,34 @@ python src/far_warmup.py
 python src/make_figures.py
 ```
 
-The simulated data are included, so you can skip the first step. Every run's seed is a hash of its name (`seed_for()` in `generate_data.py`), so regenerating the data gives the same files on the same simulator version (`tep` 2.5.0, Python backend). With gfortran installed, `pip install -e . --config-settings=setup-args=-Dfortran=enabled` in the simulator repository is 5–10 times faster. The Fortran backend may not reproduce the Python backend's random numbers exactly.
+**Activity 2**, step by step:
 
-## Data format
+```bash
+python activity2/run_scenarios.py --workers 2   # about 20 min on 2 cores; runs already in results/runs are skipped
+python activity2/make_figures.py
+python activity2/make_diagram.py
+```
 
-`data/sim/<run>.csv.gz` has one row every 3 min. The columns are `time_h, XMEAS1..XMEAS41, XMV1..XMV11`.
+**Reproducibility.** Every simulation's seed is fixed:
 
-* `normal_train_r1-3`, `normal_valid_r1-2`, `normal_test_r1-3`: 48 h, fault-free.
-* `idvXX_test_r1-3`: 48 h, fault XX switched on at 8 h (sample 160). Used only for the blind test.
-* `idvXX_train_r1`: 25 h, fault at 1 h. Used only for the optional identification classifier.
-* `manifest.csv` lists seed, onset and safety-shutdown time. Runs with IDV6 and IDV18, and one IDV12 run, shut down early.
+* **Activity 1:** each seed is a hash of the run name (`seed_for()` in `generate_data.py`), so regenerating the data gives the same files on the same simulator version (`tep` 2.5.0, Python backend).
+* **Activity 2:** all scenarios use one seed, and reruns are bit-for-bit identical. To rerun one scenario, delete its file in `activity2/results/runs/` and pass `--only <name>`, for example `--only idv06`.
+* **Regenerating Activity 1 data:** move `data/sim` aside first; the generator skips runs that already exist.
 
-## Protocol in one paragraph
+**Google Colab.** `notebooks/TEP_fault_detection_colab.ipynb` runs Activity 1 in Colab. Open it at
+`https://colab.research.google.com/github/AH-GitTesting/FaultDetection4TEP/blob/main/notebooks/TEP_fault_detection_colab.ipynb`.
 
-Detectors are fitted on 3 normal runs. Control limits are the 99th percentiles on 2 other normal runs, and the fused index gets one more 99th-percentile threshold. The detectors are then applied to 63 test runs (3 normal + 60 faulty) without any fault label. Labels are used only for scoring:
+* `MODE = "load"` downloads the stored 88 runs in about a minute and reproduces the report exactly.
+* `MODE = "quick"` simulates 8 runs (faults 1, 3, 5, 11) in about 40 min on free Colab.
+* `MODE = "full"` simulates all 88 runs, about 6 h on free Colab. Mount Google Drive and set `DATA_DIR` there, so finished runs survive a disconnect.
 
-* **Detection rate:** the share of post-onset samples in alarm.
-* **False-alarm rate:** the share of fault-free test samples in alarm, counting the 3 normal runs and the first 8 h of every fault run.
-* **Detection delay:** the time from onset to the first of 6 consecutive alarms, as in Russell et al. (2000).
-
-The equal-FAR comparison, with thresholds set on the fault-free test samples, is reported separately and only as a secondary check.
+The notebook in the repository is saved with its outputs. `notebooks/build_notebook.py` rebuilds it from `src/` without outputs, so don't run the builder unless you mean to replace the saved notebook.
 
 ## References
 
 * Downs, J.J., Vogel, E.F. (1993). A plant-wide industrial process control problem. *Comput. Chem. Eng.* 17, 245–255.
+* Ricker, N.L. (1996). Decentralized control of the Tennessee Eastman Challenge Process. *J. Process Control* 6, 205–221. https://doi.org/10.1016/0959-1524(96)00031-5
+* Larsson, T., Hestetun, K., Hovland, E., Skogestad, S. (2001). Self-optimizing control of a large-scale plant: the Tennessee Eastman process. *Ind. Eng. Chem. Res.* 40, 4889–4901.
 * Russell, E.L., Chiang, L.H., Braatz, R.D. (2000). Fault detection in industrial processes using canonical variate analysis and dynamic principal component analysis. *Chemom. Intell. Lab. Syst.* 51, 81–93.
 * Ku, W., Storer, R.H., Georgakis, C. (1995). Disturbance detection and isolation by dynamic principal component analysis. *Chemom. Intell. Lab. Syst.* 30, 179–196.
 * Larimore, W.E. (1990). Canonical variate analysis in identification, filtering and adaptive control. *Proc. 29th IEEE CDC*, 596–604.
@@ -157,4 +247,4 @@ The equal-FAR comparison, with thresholds set on the fault-free test samples, is
 * Rieth, C.A., Amsel, B.D., Tran, R., Cook, M.B. (2017). Additional Tennessee Eastman process simulation data for anomaly detection evaluation. Harvard Dataverse.
 * Kitchin, J. Tennessee Eastman Process simulator (Python). https://github.com/jkitchin/tennessee-eastman-profbraatz
 
-The simulator and the benchmark data keep their original licence (`data/benchmark/LICENSE_tep_simulator.txt`). The code in `src/` is released under the MIT licence (`LICENSE`).
+The simulator and the benchmark data keep their original licence (`data/benchmark/LICENSE_tep_simulator.txt`). The code in `src/`, `activity2/` and `notebooks/` is released under the MIT licence (`LICENSE`).

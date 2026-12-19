@@ -9,3 +9,7 @@ python src/run_detection.py --data benchmark
 python src/run_diagnosis.py
 python src/far_warmup.py
 python src/make_figures.py
+# Activity 2: Ricker (1996) decentralized control
+python activity2/run_scenarios.py --workers "${WORKERS:-2}"
+python activity2/make_figures.py
+python activity2/make_diagram.py
